@@ -1,17 +1,25 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./AuthContext";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
 
-function App() {
-  const [message, setMessage] = useState("Loading...");
-
-  useEffect(() => {
-    axios
-      .get("http://localhost:8000/api/health")
-      .then((res) => setMessage(res.data.message))
-      .catch(() => setMessage("Cannot reach backend"));
-  }, []);
-
-  return <h1>{message}</h1>;
+function Protected({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <p>Loading...</p>;
+  return user ? children : <Navigate to="/login" replace />;
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/" element={<Protected><Dashboard /></Protected>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

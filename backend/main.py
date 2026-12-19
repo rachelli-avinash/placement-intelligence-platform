@@ -1,15 +1,23 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from config import FRONTEND_URL
+from database import Base, engine
+import models  # noqa: F401  (registers the tables)
+from routers import auth
+
+Base.metadata.create_all(bind=engine)  # creates tables if missing
 
 app = FastAPI(title="Placement Intelligence Platform")
 
-# Lets the React app (port 5173) call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[FRONTEND_URL, "http://localhost:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
+
 
 @app.get("/api/health")
 def health():
