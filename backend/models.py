@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from sqlalchemy import String, ForeignKey, DateTime
+from datetime import date, datetime, timezone
+from sqlalchemy import String, ForeignKey, DateTime, Date, Text, Float, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
 
@@ -22,3 +22,49 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
+class StudentProfile(Base):
+    __tablename__ = "student_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    roll_no: Mapped[str | None] = mapped_column(String(30))
+    branch: Mapped[str | None] = mapped_column(String(50))
+    batch_year: Mapped[int | None]
+    cgpa: Mapped[float | None] = mapped_column(Float)
+    backlogs: Mapped[int] = mapped_column(default=0)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    github_username: Mapped[str | None] = mapped_column(String(100))
+    leetcode_username: Mapped[str | None] = mapped_column(String(100))
+    bio: Mapped[str | None] = mapped_column(Text)
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    repo_url: Mapped[str | None] = mapped_column(String(300))
+    tech_stack: Mapped[str | None] = mapped_column(String(300))
+
+
+class Certificate(Base):
+    __tablename__ = "certificates"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    issuer: Mapped[str | None] = mapped_column(String(200))
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    credential_url: Mapped[str | None] = mapped_column(String(300))
+
+
+class Skill(Base):
+    __tablename__ = "skills"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    state: Mapped[str] = mapped_column(String(20), default="claimed")

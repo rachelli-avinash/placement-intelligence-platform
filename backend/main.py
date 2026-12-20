@@ -1,9 +1,10 @@
+from routers import auth, profile
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from config import FRONTEND_URL
 from database import Base, engine
 import models  # noqa: F401  (registers the tables)
-from routers import auth
+
 
 Base.metadata.create_all(bind=engine)  # creates tables if missing
 
@@ -17,8 +18,10 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
-
+app.include_router(profile.router)
 
 @app.get("/api/health")
 def health():
     return {"status": "ok", "message": "Backend is running"}
+
+
