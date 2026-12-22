@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
 
+import GithubSection from "../GithubSection";
+
 const emptyForm = {
   roll_no: "", branch: "", batch_year: "", cgpa: "", backlogs: 0,
   phone: "", github_username: "", leetcode_username: "", bio: "",
@@ -92,6 +94,7 @@ export default function Profile() {
       <h2>My Profile</h2>
       {msg && <p style={{ color: "crimson" }}>{msg}</p>}
       <button onClick={downloadResume}>Download resume (PDF)</button>
+      <GithubSection />
 
       <h3>Details</h3>
       <form onSubmit={saveProfile} style={box}>

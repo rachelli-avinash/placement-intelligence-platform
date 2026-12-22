@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 
@@ -87,4 +87,21 @@ class SkillOut(BaseModel):
 class ProfileFull(ProfileOut):
     projects: list[ProjectOut] = []
     certificates: list[CertificateOut] = []
-    skills: list[SkillOut] = []    
+    skills: list[SkillOut] = [] 
+
+class EvidenceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    source: str
+    kind: str
+    title: str
+    url: str | None = None
+    data: dict
+
+
+class GithubStatus(BaseModel):
+    connected: bool
+    github_login: str | None = None
+    connected_at: datetime | None = None
+    last_synced_at: datetime | None = None
+    repo_count: int = 0   
