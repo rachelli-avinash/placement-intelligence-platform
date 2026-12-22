@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 import jwt
 from pwdlib import PasswordHash
-from config import JWT_SECRET
-
+from config import JWT_SECRET, ENCRYPTION_KEY
+from cryptography.fernet import Fernet
 _hasher = PasswordHash.recommended()
 ALGORITHM = "HS256"
 
@@ -27,3 +27,13 @@ def create_token(user_id: int, role: str, college_id: int) -> str:
 
 def decode_token(token: str) -> dict:
     return jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+
+_fernet = Fernet(ENCRYPTION_KEY.encode())
+
+
+def encrypt_text(text: str) -> str:
+    return _fernet.encrypt(text.encode()).decode()
+
+
+def decrypt_text(text: str) -> str:
+    return _fernet.decrypt(text.encode()).decode()
