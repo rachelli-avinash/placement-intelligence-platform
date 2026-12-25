@@ -105,3 +105,36 @@ class GithubStatus(BaseModel):
     connected_at: datetime | None = None
     last_synced_at: datetime | None = None
     repo_count: int = 0   
+class SkillEvidenceOut(BaseModel):
+    title: str
+    url: str | None = None
+    code_bytes: int = 0
+    keyword_match: bool = False
+
+
+class SkillDetail(BaseModel):
+    id: int
+    name: str
+    state: str
+    source: str
+    confidence: float
+    reason: str | None = None
+    proof_date: datetime | None = None
+    expires_at: datetime | None = None
+    evidence: list[SkillEvidenceOut] = []
+    attested_by: str | None = None
+
+
+class AttestIn(BaseModel):
+    note: str = Field(min_length=5, max_length=500)
+
+
+class StudentSummary(BaseModel):
+    id: int
+    full_name: str
+    email: EmailStr
+    verified: int = 0
+    evidence_linked: int = 0
+    observed: int = 0
+    claimed: int = 0
+    expired: int = 0

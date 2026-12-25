@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
+from skills_engine import evaluate_user_skills
 
 import httpx
 import jwt
@@ -147,6 +148,7 @@ def callback(code: str | None = None, state: str | None = None, db: Session = De
         conn.last_synced_at = now()
     except httpx.HTTPError:
         pass  # connected; the student can press "Refresh" later
+    evaluate_user_skills(db, user)
     db.commit()
     return RedirectResponse(f"{FRONTEND_URL}/profile?github=connected")
 
@@ -179,6 +181,7 @@ def sync(user: User = Depends(student_only), db: Session = Depends(get_db)):
     except httpx.HTTPError:
         raise HTTPException(502, "Could not reach GitHub. Please try again.")
     conn.last_synced_at = now()
+    evaluate_user_skills(db, user)
     db.commit()
     return {"repos": count}
 
@@ -220,4 +223,7 @@ def disconnect(user: User = Depends(student_only), db: Session = Depends(get_db)
         )
     ):
         consent.revoked_at = now()
+
+    db.flush()
+    evaluate_user_skills(db, user)
     db.commit()
