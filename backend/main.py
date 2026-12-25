@@ -1,4 +1,4 @@
-from routers import auth, profile, github
+from routers import auth, profile, github, skills
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from config import FRONTEND_URL
@@ -21,6 +21,8 @@ app.include_router(auth.router)
 app.include_router(profile.router)
 
 app.include_router(github.router)
+
+app.include_router(skills.router)
 
 @app.get("/api/health")
 def health():

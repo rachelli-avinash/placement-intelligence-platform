@@ -10,7 +10,9 @@ export default function Dashboard() {
       <p>Role: {user.role}</p>
       <p>College ID: {user.college_id}</p>
       {user.role === "officer" && <p>You can see officer tools here later.</p>}
-      {user.role === "student" && <p><Link to="/profile">Open my profile</Link></p>}
+      {user.role === "student" && (
+        <p><Link to="/profile">Open my profile</Link> | <Link to="/skills">My skills</Link></p>
+      )}
       <button onClick={logout}>Logout</button>
     </div>
   );

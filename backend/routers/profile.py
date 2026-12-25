@@ -7,6 +7,8 @@ from schemas import (ProfileIn, ProfileFull, ProfileOut, ProjectIn, ProjectOut,
                      CertificateIn, CertificateOut, SkillIn, SkillOut)
 from deps import require_role
 from resume import build_resume
+from taxonomy import canonical_name
+from skills_engine import evaluate_user_skills
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
 student_only = require_role("student")
@@ -85,12 +87,14 @@ def delete_certificate(item_id: int, user: User = Depends(student_only), db: Ses
 
 @router.post("/skills", response_model=SkillOut, status_code=201)
 def add_skill(data: SkillIn, user: User = Depends(student_only), db: Session = Depends(get_db)):
-    name = data.name.strip()
+    name = canonical_name(data.name)
     exists = db.scalar(select(Skill).where(Skill.user_id == user.id, Skill.name.ilike(name)))
     if exists:
         raise HTTPException(400, "Skill already added")
-    item = Skill(user_id=user.id, college_id=user.college_id, name=name, state="claimed")
+    item = Skill(user_id=user.id, college_id=user.college_id, name=name, state="claimed", source="student")
     db.add(item)
+    db.flush()
+    evaluate_user_skills(db, user)  # may immediately find evidence for it
     db.commit()
     db.refresh(item)
     return item
