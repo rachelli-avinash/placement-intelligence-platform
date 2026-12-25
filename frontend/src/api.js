@@ -9,3 +9,10 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
+
+export function errorText(err, fallback = "Something went wrong") {
+  const d = err.response?.data?.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && d[0]?.msg) return d[0].msg.replace("Value error, ", "");
+  return fallback;
+}
