@@ -6,6 +6,7 @@ from models import User, College
 from schemas import RegisterIn, LoginIn, TokenOut, UserOut, CollegeOut
 from security import hash_password, verify_password, create_token
 from deps import get_current_user
+from auditlog import log_event
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -30,6 +31,10 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         role="student",  # self-registration is always a student
     )
     db.add(user)
+    db.flush()
+    log_event(db, college_id=user.college_id, action="user.register",
+              summary="Student account created", actor=user, subject=user,
+              entity_type="user", entity_id=user.id)
     db.commit()
     db.refresh(user)
     return user
@@ -40,6 +45,9 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email.lower()))
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "Invalid email or password")
+    log_event(db, college_id=user.college_id, action="auth.login",
+              summary="Signed in", actor=user, subject=user, entity_type="user", entity_id=user.id)
+    db.commit()
     token = create_token(user.id, user.role, user.college_id)
     return TokenOut(access_token=token, user=UserOut.model_validate(user))
 

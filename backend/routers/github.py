@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from skills_engine import evaluate_user_skills
+from auditlog import log_event
 
 import httpx
 import jwt
@@ -149,6 +150,11 @@ def callback(code: str | None = None, state: str | None = None, db: Session = De
     except httpx.HTTPError:
         pass  # connected; the student can press "Refresh" later
     evaluate_user_skills(db, user)
+    db.flush()
+    log_event(db, college_id=user.college_id, action="github.connect",
+              summary="GitHub connected with read-only access; consent granted",
+              actor=user, subject=user, entity_type="github_connection", entity_id=conn.id,
+              details={"github_login": me["login"], "purpose": "github_import"})
     db.commit()
     return RedirectResponse(f"{FRONTEND_URL}/profile?github=connected")
 
@@ -182,6 +188,9 @@ def sync(user: User = Depends(student_only), db: Session = Depends(get_db)):
         raise HTTPException(502, "Could not reach GitHub. Please try again.")
     conn.last_synced_at = now()
     evaluate_user_skills(db, user)
+    log_event(db, college_id=user.college_id, action="github.sync",
+              summary=f"Repositories refreshed ({count} imported)", actor=user, subject=user,
+              entity_type="github_connection", entity_id=conn.id)
     db.commit()
     return {"repos": count}
 
@@ -226,4 +235,8 @@ def disconnect(user: User = Depends(student_only), db: Session = Depends(get_db)
 
     db.flush()
     evaluate_user_skills(db, user)
+    log_event(db, college_id=user.college_id, action="github.disconnect",
+              summary="GitHub disconnected; consent revoked; token and imported repositories deleted",
+              actor=user, subject=user, entity_type="user", entity_id=user.id,
+              details={"purpose": "github_import"})
     db.commit()

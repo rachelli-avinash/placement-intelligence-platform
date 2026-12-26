@@ -8,6 +8,8 @@ import Skills from "./pages/Skills";
 import OfficerDrives from "./pages/OfficerDrives";
 import DriveManage from "./pages/DriveManage";
 import MyDrives from "./pages/MyDrives";
+import OfficerReview from "./pages/OfficerReview";
+import MyActivity from "./pages/MyActivity";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -28,6 +30,8 @@ export default function App() {
           <Route path="/drives" element={<Protected><OfficerDrives /></Protected>} />
           <Route path="/drives/:id" element={<Protected><DriveManage /></Protected>} />
           <Route path="/my-drives" element={<Protected><MyDrives /></Protected>} />
+          <Route path="/review" element={<Protected><OfficerReview /></Protected>} />
+          <Route path="/my-activity" element={<Protected><MyActivity /></Protected>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

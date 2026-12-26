@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
+from auditlog import log_event
 
 from models import Skill, Evidence, SkillEvidence, SkillAttestation, User
 from taxonomy import TAXONOMY, keyword_pattern
@@ -76,6 +77,12 @@ def _reason(state, found, total_bytes, latest, expires, attestation, officer_nam
     return " ".join(parts)
 
 
+def _log(db, user, action, summary, skill, details):
+    log_event(db, college_id=user.college_id, action=action, summary=summary,
+              actor_type="agent", agent_name="Skill verification agent", subject=user,
+              entity_type="skill", entity_id=skill.id, details=details)
+
+
 def evaluate_user_skills(db: Session, user: User) -> None:
     """Recompute state, confidence, reason and evidence links for every skill of one student."""
     db.flush()  # our session has autoflush off, so push pending changes first
@@ -112,6 +119,8 @@ def evaluate_user_skills(db: Session, user: User) -> None:
         )
 
         if not found and not attestation and skill.source == "detected":
+            _log(db, user, "skill.removed", f"{skill.name}: removed (no evidence left)",
+                 skill, {"was": skill.state})
             db.delete(skill)  # its evidence is gone (e.g. GitHub disconnected)
             continue
 
@@ -143,6 +152,7 @@ def evaluate_user_skills(db: Session, user: User) -> None:
             state = "claimed"
 
         officer = db.get(User, attestation.attested_by) if attestation else None
+        old_state, first_time = skill.state, skill.evaluated_at is None
         skill.state = state
         skill.confidence = _confidence(state, total_bytes, attestation_active) if state != "claimed" else 0.0
         skill.reason = _reason(state, found, total_bytes, latest, expires, attestation,
@@ -150,6 +160,13 @@ def evaluate_user_skills(db: Session, user: User) -> None:
         skill.proof_date = proof_date
         skill.expires_at = expires
         skill.evaluated_at = now
+
+        if first_time and skill.source == "detected":
+            _log(db, user, "skill.detected", f"{skill.name}: detected from code ({state})",
+                 skill, {"state": state, "confidence": skill.confidence})
+        elif old_state != state:
+            _log(db, user, "skill.state_changed", f"{skill.name}: {old_state} to {state}",
+                 skill, {"from": old_state, "to": state, "confidence": skill.confidence, "reason": skill.reason})
 
         for x in found:
             db.add(SkillEvidence(

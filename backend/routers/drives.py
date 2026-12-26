@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
+from auditlog import log_event
 
 from database import get_db
 from deps import require_role
@@ -102,6 +103,10 @@ def create_drive(data: DriveIn, officer: User = Depends(officer_only), db: Sessi
     check_clash(db, officer.college_id, data.starts_at, data.ends_at)
     drive = Drive(college_id=officer.college_id, created_by=officer.id, **data.model_dump())
     db.add(drive)
+    db.flush()
+    log_event(db, college_id=officer.college_id, action="drive.create",
+              summary=f"Created drive: {drive.company_name} - {drive.role_title}",
+              actor=officer, entity_type="drive", entity_id=drive.id)
     db.commit()
     db.refresh(drive)
     return drive_dict(drive)
@@ -131,7 +136,11 @@ def set_status(drive_id: int, data: StatusIn, officer: User = Depends(officer_on
         raise HTTPException(400, "Set eligibility rules before opening the drive")
     if data.status != "closed":
         check_clash(db, officer.college_id, drive.starts_at, drive.ends_at, exclude_id=drive.id)
+    old = drive.status
     drive.status = data.status
+    log_event(db, college_id=drive.college_id, action="drive.status",
+              summary=f"Drive {drive.id} status: {old} to {data.status}",
+              actor=officer, entity_type="drive", entity_id=drive.id)
     db.commit()
     return drive_dict(drive, version)
 
@@ -158,6 +167,10 @@ def save_rules(drive_id: int, data: RulesIn, officer: User = Depends(officer_onl
         drive_id=drive.id, college_id=drive.college_id, version=version,
         rules=rules, created_by=officer.id, created_at=now(),
     ))
+    log_event(db, college_id=drive.college_id, action="rules.save",
+              summary=f"Drive {drive.id}: eligibility rules saved as version {version}",
+              actor=officer, entity_type="drive", entity_id=drive.id,
+              details={"version": version, "rules": rules})
     db.commit()
     return {"version": version, "created": True}
 
@@ -190,18 +203,32 @@ def evaluate_drive(drive_id: int, officer: User = Depends(officer_only), db: Ses
         by_user.setdefault(uid, {})[name] = state
     existing = {d.user_id: d for d in db.scalars(select(EligibilityDecision).where(EligibilityDecision.drive_id == drive.id))}
 
-    eligible_count = checked = 0
+    eligible_count = checked = skipped = 0
     for s in students:
         old = existing.get(s.id)
         if old and old.overridden:
+            skipped += 1
             continue  # an officer's override is never silently replaced
         eligible, checks, inputs = evaluate(rv.rules, profiles.get(s.id), by_user.get(s.id, {}))
         dec = old or EligibilityDecision(drive_id=drive.id, college_id=drive.college_id, user_id=s.id)
         dec.rule_version, dec.eligible, dec.checks, dec.inputs = rv.version, eligible, checks, inputs
         dec.status, dec.decided_at = "draft", now()
         db.add(dec)
+        db.flush()
+        log_event(db, college_id=drive.college_id, action="eligibility.decision",
+                  summary=f"Drive {drive.id}: {'eligible' if eligible else 'not eligible'} under rules v{rv.version} (draft)",
+                  actor=officer, actor_type="agent", agent_name="Eligibility agent", subject=s,
+                  entity_type="eligibility_decision", entity_id=dec.id,
+                  details={"drive_id": drive.id, "rule_version": rv.version, "eligible": eligible,
+                           "failed_rules": [c["rule"] for c in checks if not c["passed"]]})
         checked += 1
         eligible_count += int(eligible)
+
+    log_event(db, college_id=drive.college_id, action="eligibility.evaluated",
+              summary=f"Evaluated drive {drive.id}: {checked} students, {eligible_count} eligible, rules v{rv.version}",
+              actor=officer, entity_type="drive", entity_id=drive.id,
+              details={"evaluated": checked, "eligible": eligible_count,
+                       "rule_version": rv.version, "skipped_overridden": skipped})
     db.commit()
     return {"evaluated": checked, "eligible": eligible_count, "rule_version": rv.version}
 
@@ -236,9 +263,11 @@ def publish(drive_id: int, officer: User = Depends(officer_only), db: Session = 
         raise HTTPException(400, "Nothing to publish. Run Evaluate first.")
     for d in drafts:
         d.status = "published"
+    log_event(db, college_id=drive.college_id, action="decisions.published",
+              summary=f"Drive {drive.id}: {len(drafts)} eligibility decisions approved and published",
+              actor=officer, entity_type="drive", entity_id=drive.id, details={"count": len(drafts)})
     db.commit()
     return {"published": len(drafts)}
-
 
 @router.post("/appeals/{appeal_id}/resolve")
 def resolve_appeal(appeal_id: int, data: ResolveIn, officer: User = Depends(officer_only), db: Session = Depends(get_db)):
@@ -251,6 +280,11 @@ def resolve_appeal(appeal_id: int, data: ResolveIn, officer: User = Depends(offi
         dec.eligible, dec.overridden, dec.override_note, dec.status = True, True, data.note.strip(), "published"
     appeal.status, appeal.officer_note = data.outcome, data.note.strip()
     appeal.resolved_by, appeal.resolved_at = officer.id, now()
+    log_event(db, college_id=appeal.college_id, action="appeal.resolved",
+              summary=f"Appeal {data.outcome} for drive {appeal.drive_id}",
+              actor=officer, subject=db.get(User, appeal.user_id),
+              entity_type="appeal", entity_id=appeal.id,
+              details={"outcome": data.outcome, "note": data.note.strip(), "decision_id": dec.id})
     db.commit()
     return {"status": appeal.status}
 
@@ -291,9 +325,15 @@ def appeal(drive_id: int, data: AppealIn, user: User = Depends(student_only), db
         raise HTTPException(400, "You are already eligible for this drive")
     if db.scalar(select(Appeal).where(Appeal.decision_id == dec.id)):
         raise HTTPException(400, "You have already appealed this decision")
-    db.add(Appeal(
+    item = Appeal(
         decision_id=dec.id, drive_id=drive.id, user_id=user.id, college_id=user.college_id,
         reason=data.reason.strip(), created_at=now(),
-    ))
+    )
+    db.add(item)
+    db.flush()
+    log_event(db, college_id=user.college_id, action="appeal.created",
+              summary=f"Student appealed the decision for drive {drive.id}",
+              actor=user, subject=user, entity_type="appeal", entity_id=item.id,
+              details={"reason": item.reason, "decision_id": dec.id})
     db.commit()
     return {"status": "pending"}
