@@ -214,3 +214,28 @@ class AuditLog(Base):
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+class JobProfile(Base):
+    __tablename__ = "job_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    company_name: Mapped[str] = mapped_column(String(200))
+    role_title: Mapped[str] = mapped_column(String(200))
+    jd_text: Mapped[str] = mapped_column(Text)
+    required_skills: Mapped[list] = mapped_column(JSON, default=list)  # [{name, importance}]
+    status: Mapped[str] = mapped_column(String(20), default="draft")   # draft, approved
+    extracted_by: Mapped[str] = mapped_column(String(10), default="rules")  # ai or rules
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LearningPath(Base):
+    __tablename__ = "learning_paths"
+    __table_args__ = (UniqueConstraint("user_id", "job_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("job_profiles.id"))
+    items: Mapped[list] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(10), default="rules")  # ai or rules
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
