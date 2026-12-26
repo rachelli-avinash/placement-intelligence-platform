@@ -9,10 +9,13 @@ export default function Dashboard() {
       <h2>Welcome, {user.full_name}</h2>
       <p>Role: {user.role}</p>
       <p>College ID: {user.college_id}</p>
-      {user.role === "officer" && <p><Link to="/drives">Manage drives</Link></p>}
+      {user.role === "officer" && (
+          <p><Link to="/drives">Manage drives</Link> | <Link to="/review">Review queue and audit log</Link></p>
+      )}
       {user.role === "student" && (
           <p>
-            <Link to="/profile">Open my profile</Link> | <Link to="/skills">My skills</Link> | <Link to="/my-drives">My drives</Link>
+            <Link to="/profile">Open my profile</Link> | <Link to="/skills">My skills</Link> |{" "}
+            <Link to="/my-drives">My drives</Link> | <Link to="/my-activity">My activity</Link>
           </p>
       )}
       <button onClick={logout}>Logout</button>

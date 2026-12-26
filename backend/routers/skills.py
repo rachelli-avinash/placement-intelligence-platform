@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
+from auditlog import log_event
 
 from database import get_db
 from deps import require_role
@@ -92,6 +93,10 @@ def officer_student_skills(user_id: int, officer: User = Depends(officer_only), 
         User.id == user_id, User.college_id == officer.college_id, User.role == "student"))
     if not student:
         raise HTTPException(404, "Student not found")
+    log_event(db, college_id=officer.college_id, action="data.view_student_skills",
+              summary="Officer viewed a student's skill evidence", actor=officer, subject=student,
+              entity_type="user", entity_id=student.id)
+    db.commit()
     return build_details(db, skills_of(db, student.id))
 
 
@@ -107,11 +112,16 @@ def attest(skill_id: int, data: AttestIn, officer: User = Depends(officer_only),
     skill = own_college_skill(db, skill_id, officer)
     student = db.get(User, skill.user_id)
     now = datetime.now(timezone.utc)
-    db.add(SkillAttestation(
+    att = SkillAttestation(
         skill_id=skill.id, user_id=skill.user_id, college_id=skill.college_id, attested_by=officer.id,
         note=data.note.strip(), attested_at=now, expires_at=now + timedelta(days=VALID_DAYS),
-    ))
+    )
+    db.add(att)
     db.flush()
+    log_event(db, college_id=skill.college_id, action="skill.attested",
+              summary=f"Mentor attestation for {skill.name}", actor=officer, subject=student,
+              entity_type="skill", entity_id=skill.id,
+              details={"note": att.note, "expires_at": att.expires_at.isoformat()})
     evaluate_user_skills(db, student)
     db.commit()
     db.refresh(skill)
@@ -127,6 +137,9 @@ def revoke_attestation(skill_id: int, officer: User = Depends(officer_only), db:
             SkillAttestation.skill_id == skill.id, SkillAttestation.revoked_at.is_(None))):
         att.revoked_at = now
     db.flush()
+    log_event(db, college_id=skill.college_id, action="skill.attestation_revoked",
+              summary=f"Mentor attestation revoked for {skill.name}", actor=officer, subject=student,
+              entity_type="skill", entity_id=skill.id)
     evaluate_user_skills(db, student)
     db.commit()
     db.refresh(skill)
