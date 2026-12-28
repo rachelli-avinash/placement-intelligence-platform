@@ -15,6 +15,8 @@ import MyJobs from "./pages/MyJobs";
 import MyPaths from "./pages/MyPaths";
 import MockDrive from "./pages/MockDrive";
 import OfficerMock from "./pages/OfficerMock";
+import OfficerReports from "./pages/OfficerReports";
+import OfficerOutcomes from "./pages/OfficerOutcomes";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="/my-paths" element={<Protected><MyPaths /></Protected>} />
           <Route path="/mock" element={<Protected><MockDrive /></Protected>} />
           <Route path="/mock-admin" element={<Protected><OfficerMock /></Protected>} />
+          <Route path="/reports" element={<Protected><OfficerReports /></Protected>} />
+          <Route path="/outcomes" element={<Protected><OfficerOutcomes /></Protected>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
