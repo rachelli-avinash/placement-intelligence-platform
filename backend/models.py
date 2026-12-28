@@ -269,3 +269,37 @@ class MockAttempt(Base):
     result: Mapped[dict | None] = mapped_column(JSON)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class DriveCandidate(Base):
+    __tablename__ = "drive_candidates"
+    __table_args__ = (UniqueConstraint("drive_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    drive_id: Mapped[int] = mapped_column(ForeignKey("drives.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    stage: Mapped[str] = mapped_column(String(20))  # shortlisted, offered, rejected
+    ctc_lpa: Mapped[float | None] = mapped_column(Float)
+    shortlisted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+
+class HigherStudy(Base):
+    __tablename__ = "higher_studies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    institution: Mapped[str] = mapped_column(String(200))
+    program: Mapped[str | None] = mapped_column(String(120))
+    recorded_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class StudentDemographics(Base):
+    __tablename__ = "student_demographics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    gender: Mapped[str | None] = mapped_column(String(20))
+    category: Mapped[str | None] = mapped_column(String(20))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

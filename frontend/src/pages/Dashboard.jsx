@@ -11,7 +11,8 @@ export default function Dashboard() {
       <p>College ID: {user.college_id}</p>
       {user.role === "officer" && (
         <p>
-          <Link to="/drives">Manage drives</Link> | <Link to="/jobs">Jobs and skill demand</Link> |{" "}
+          <Link to="/reports">Placement dashboard</Link> | <Link to="/drives">Manage drives</Link> |{" "}
+          <Link to="/outcomes">Shortlists and offers</Link> | <Link to="/jobs">Jobs and skill demand</Link> |{" "}
           <Link to="/mock-admin">Mock drive</Link> | <Link to="/review">Review queue and audit log</Link>
         </p>
       )}

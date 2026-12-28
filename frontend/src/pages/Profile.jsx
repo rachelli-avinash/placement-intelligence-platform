@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../api";
 
 import GithubSection from "../GithubSection";
+import DiversitySection from "../DiversitySection";
 
 const emptyForm = {
   roll_no: "", branch: "", batch_year: "", cgpa: "", backlogs: 0,
@@ -95,6 +96,7 @@ export default function Profile() {
       {msg && <p style={{ color: "crimson" }}>{msg}</p>}
       <button onClick={downloadResume}>Download resume (PDF)</button>
       <GithubSection />
+      <DiversitySection />
 
       <h3>Details</h3>
       <form onSubmit={saveProfile} style={box}>
