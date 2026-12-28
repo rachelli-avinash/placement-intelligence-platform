@@ -10,17 +10,17 @@ export default function Dashboard() {
       <p>Role: {user.role}</p>
       <p>College ID: {user.college_id}</p>
       {user.role === "officer" && (
-          <p>
-            <Link to="/drives">Manage drives</Link> | <Link to="/jobs">Jobs and skill demand</Link> |{" "}
-            <Link to="/review">Review queue and audit log</Link>
-          </p>
+        <p>
+          <Link to="/drives">Manage drives</Link> | <Link to="/jobs">Jobs and skill demand</Link> |{" "}
+          <Link to="/mock-admin">Mock drive</Link> | <Link to="/review">Review queue and audit log</Link>
+        </p>
       )}
       {user.role === "student" && (
-          <p>
-            <Link to="/profile">My profile</Link> | <Link to="/skills">My skills</Link> |{" "}
-            <Link to="/my-jobs">Best-fit companies</Link> | <Link to="/my-paths">My learning paths</Link> |{" "}
-            <Link to="/my-drives">My drives</Link> | <Link to="/my-activity">My activity</Link>
-          </p>
+        <p>
+          <Link to="/profile">My profile</Link> | <Link to="/skills">My skills</Link> |{" "}
+          <Link to="/my-jobs">Best-fit companies</Link> | <Link to="/my-paths">My learning paths</Link> |{" "}
+          <Link to="/mock">Mock drive</Link> | <Link to="/my-drives">My drives</Link> | <Link to="/my-activity">My activity</Link>
+        </p>
       )}
       <button onClick={logout}>Logout</button>
     </div>

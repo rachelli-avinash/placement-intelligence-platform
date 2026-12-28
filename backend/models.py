@@ -239,3 +239,33 @@ class LearningPath(Base):
     items: Mapped[list] = mapped_column(JSON)
     source: Mapped[str] = mapped_column(String(10), default="rules")  # ai or rules
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class MockQuestion(Base):
+    __tablename__ = "mock_questions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)  # aptitude, coding, interview
+    topic: Mapped[str] = mapped_column(String(60))
+    role: Mapped[str | None] = mapped_column(String(80))       # interview questions only
+    text: Mapped[str] = mapped_column(Text)
+    options: Mapped[list | None] = mapped_column(JSON)
+    correct_index: Mapped[int | None]
+    fn_name: Mapped[str | None] = mapped_column(String(60))
+    starter: Mapped[str | None] = mapped_column(Text)
+    tests: Mapped[list | None] = mapped_column(JSON)
+    keywords: Mapped[list | None] = mapped_column(JSON)
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class MockAttempt(Base):
+    __tablename__ = "mock_attempts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    college_id: Mapped[int] = mapped_column(ForeignKey("colleges.id"), index=True)
+    role: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(20), default="in_progress")  # in_progress, completed
+    paper: Mapped[dict] = mapped_column(JSON)
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
